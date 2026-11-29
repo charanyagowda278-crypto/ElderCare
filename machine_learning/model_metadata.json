@@ -1,0 +1,22 @@
+{
+  "model_type": "IsolationForest",
+  "n_estimators": 150,
+  "contamination": 0.08,
+  "feature_columns": [
+    "heart_rate",
+    "spo2",
+    "temperature",
+    "motion_magnitude",
+    "gyro_magnitude",
+    "accel_z"
+  ],
+  "accuracy": 0.963,
+  "precision": 0.7688,
+  "recall": 0.7688,
+  "f1_score": 0.7688,
+  "roc_auc": 0.9777,
+  "total_samples": 6000,
+  "anomaly_ratio": 0.08,
+  "trained_at": "2026-11-13T17:31:46.787020",
+  "disclaimer": "Experimental AI Risk Assessment. Not certified medical diagnostics."
+}
