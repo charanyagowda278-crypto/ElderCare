@@ -143,7 +143,9 @@ void collectAndSendTelemetry(long irValue) {
   // 1. Read DHT Temperature
   float temperature = dht.readTemperature();
   if (isnan(temperature)) {
-    temperature = 36.6; // Default normal body temperature if sensor unattached
+    Serial.println("[ESP32 ERROR] Temperature sensor returned invalid data. Packet not sent.");
+    digitalWrite(LED_PIN, LOW);
+    return;
   }
 
   // 2. Read MPU6050 Accelerometer & Gyroscope
@@ -159,6 +161,10 @@ void collectAndSendTelemetry(long irValue) {
     gx = g.gyro.x * 57.2958; // Convert rad/s to deg/s
     gy = g.gyro.y * 57.2958;
     gz = g.gyro.z * 57.2958;
+  } else {
+    Serial.println("[ESP32 ERROR] MPU6050 read failed. Packet not sent.");
+    digitalWrite(LED_PIN, LOW);
+    return;
   }
 
   // Calculate Motion Magnitude Vector
@@ -177,9 +183,14 @@ void collectAndSendTelemetry(long irValue) {
     posture = "walking";
   }
 
-  // Fallback heart-rate when finger is not touching sensor
-  float reportedHR = (irValue > 50000) ? (float)beatAvg : 74.0;
-  float reportedSpO2 = (irValue > 50000) ? estimatedSpO2 : 97.5;
+  // Do not fabricate heart-rate or SpO2 when the optical sensor has no finger contact.
+  if (irValue <= 50000) {
+    Serial.println("[ESP32 WARNING] MAX30102 valid finger signal unavailable. Packet not sent.");
+    digitalWrite(LED_PIN, LOW);
+    return;
+  }
+  float reportedHR = (float)beatAvg;
+  float reportedSpO2 = estimatedSpO2;
 
   // 3. Assemble JSON Payload
   StaticJsonDocument<512> doc;
@@ -198,7 +209,6 @@ void collectAndSendTelemetry(long irValue) {
   doc["posture_state"]    = posture;
   doc["fall_detected"]    = fallDetected;
   doc["wifi_rssi"]        = WiFi.RSSI();
-  doc["battery_pct"]      = 94;
   doc["ip_address"]       = WiFi.localIP().toString();
   doc["is_simulated"]     = false;
 

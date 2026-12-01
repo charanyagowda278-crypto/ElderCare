@@ -35,6 +35,11 @@ def receive_esp32_sensor_data(payload: SensorDataPayload, db: Session = Depends(
     is_sim = bool(payload.is_simulated)
     device = db.query(Device).filter(Device.device_id == payload.device_id).first()
     if not device:
+        if not is_sim:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Physical ESP32 device is not registered."
+            )
         device = Device(
             device_id=payload.device_id,
             resident_id=payload.resident_id or 1,

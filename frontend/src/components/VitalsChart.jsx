@@ -9,7 +9,7 @@ export default function VitalsChart({
   metricKey = 'heart_rate',
   label = 'Heart Rate',
   unit = 'BPM',
-  lineColor = '#0ea5e9',
+  lineColor = '#4A90E2',
   fillGradient = true,
   minVal = 40,
   maxVal = 140,
@@ -33,7 +33,7 @@ export default function VitalsChart({
     ctx.clearRect(0, 0, width, height);
 
     // Draw ECG-style background grid lines
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.strokeStyle = '#D6E6F5';
     ctx.lineWidth = 1;
     const numGridLines = 5;
     for (let i = 0; i <= numGridLines; i++) {
@@ -45,13 +45,13 @@ export default function VitalsChart({
 
       // Value label
       const val = Math.round(maxVal - (i / numGridLines) * (maxVal - minVal));
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.5)';
+      ctx.fillStyle = '#667085';
       ctx.font = '10px JetBrains Mono, monospace';
       ctx.fillText(`${val}`, 6, y - 4 > 10 ? y - 4 : 12);
     }
 
     if (!data || data.length === 0) {
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.4)';
+      ctx.fillStyle = '#667085';
       ctx.font = '12px Plus Jakarta Sans, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Awaiting incoming sensor stream...', width / 2, height / 2);

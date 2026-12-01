@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+.env.*
+
+# Local database
+/backend/eldercare.db
+
+# Node modules
+node_modules/
+
+# Virtual environments
+venv/
+.venv/

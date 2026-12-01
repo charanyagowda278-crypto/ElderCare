@@ -93,12 +93,17 @@ export default function DashboardPage({
   // 1. Possible fall or abnormal sensor alerts
   alerts.filter(a => !a.is_resolved).forEach(a => {
     const targetRes = residents.find(r => r.id === a.resident_id) || activeResident;
+    const alertType = [a.alert_type, a.category, a.title]
+      .filter(value => typeof value === 'string')
+      .join(' ')
+      .toUpperCase();
+    const severity = a.severity || (a.category === 'HIGH_ATTENTION' ? 'CRITICAL' : 'ATTENTION');
     attentionList.push({
       id: `alert-${a.id}`,
       resident: targetRes,
-      category: a.alert_type.includes('FALL') ? 'POSSIBLE FALL EVENT' : 'ABNORMAL VITALS',
-      severity: a.severity || 'CRITICAL',
-      color: a.severity === 'CRITICAL' ? '#ef4444' : '#f59e0b',
+      category: alertType.includes('FALL') ? 'POSSIBLE FALL EVENT' : 'ABNORMAL VITALS',
+      severity,
+      color: severity === 'CRITICAL' ? '#ef4444' : '#f59e0b',
       title: a.title,
       description: a.message,
       time: a.timestamp

@@ -58,6 +58,7 @@ class FamilyRegisterRequest(BaseModel):
     full_name: str
     phone: Optional[str] = None
     requested_resident_name: Optional[str] = None
+    requested_resident_id: Optional[int] = None
     relationship_to_resident: Optional[str] = "Family Member"
 
 class UserResidentLinkCreate(BaseModel):
@@ -153,9 +154,9 @@ class SensorDataPayload(BaseModel):
     device_id: str
     resident_id: Optional[int] = None
     timestamp: Optional[datetime] = None
-    heart_rate: float
-    spo2: float
-    temperature: float
+    heart_rate: float = Field(..., ge=20.0, le=250.0)
+    spo2: float = Field(..., ge=50.0, le=100.0)
+    temperature: float = Field(..., ge=20.0, le=45.0)
     accel_x: float = 0.0
     accel_y: float = 0.0
     accel_z: float = 1.0

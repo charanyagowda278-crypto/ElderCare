@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from typing import Optional, List
 import hashlib
+import hmac
+import os
 from jose import jwt, JWTError
 
 from app.database import get_db
@@ -18,9 +20,33 @@ from app.config import settings
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 def hash_password(password: str) -> str:
-    # Deterministic SHA-256 with salt for college demo robustness
-    salt = "eldercare_salt_secure_2026"
-    return hashlib.sha256((password + salt).encode('utf-8')).hexdigest()
+    # PBKDF2-HMAC-SHA256 is suitable for persisted password hashes.
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 310000)
+    return f"pbkdf2_sha256$310000${salt.hex()}${digest.hex()}"
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    if not stored_hash:
+        return False
+
+    if stored_hash.startswith("pbkdf2_sha256$"):
+        try:
+            _, iterations, salt_hex, digest_hex = stored_hash.split("$", 3)
+            candidate = hashlib.pbkdf2_hmac(
+                "sha256",
+                password.encode("utf-8"),
+                bytes.fromhex(salt_hex),
+                int(iterations),
+            )
+            return hmac.compare_digest(candidate.hex(), digest_hex)
+        except (ValueError, TypeError):
+            return False
+
+    # Compatibility for legacy demo hashes created before PBKDF2 was introduced.
+    legacy_salted = hashlib.sha256((password + "eldercare_salt_secure_2026").encode("utf-8")).hexdigest()
+    legacy_plain = stored_hash == password
+    legacy_sha256 = hmac.compare_digest(stored_hash, hashlib.sha256(password.encode("utf-8")).hexdigest())
+    return hmac.compare_digest(stored_hash, legacy_salted) or legacy_sha256 or legacy_plain
 
 def create_access_token(data: dict, expires_delta: timedelta = None):
     to_encode = data.copy()
@@ -135,13 +161,14 @@ def login(login_req: UserLogin, db: Session = Depends(get_db)):
             detail="Invalid username or password"
         )
         
-    pw_hash = hash_password(login_req.password)
-    # Check if hash matches, or direct match for fallback seed
-    if user.password_hash != pw_hash and user.password_hash != login_req.password:
+    if not verify_password(login_req.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password"
         )
+    if not user.password_hash.startswith("pbkdf2_sha256$"):
+        user.password_hash = hash_password(login_req.password)
+        db.commit()
         
     access_token = create_access_token(
         data={"sub": user.username, "role": user.role, "user_id": user.id}
